@@ -1,0 +1,26 @@
+{
+  "name": "cheatmax",
+  "productName": "CheatMax",
+  "version": "1.0.0",
+  "description": "Floating glassmorphic desktop HUD powered by OpenRouter for brief, first-person experienced insights and screen-share safe personal notes.",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "electron",
+    "openrouter",
+    "overlay",
+    "conversation-assistant"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^35.0.0"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "@ricky0123/vad-web": "^0.0.31",
+    "loopback-capture": "^5.0.0"
+  }
+}

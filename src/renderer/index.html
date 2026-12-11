@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' https: blob: data:;"
+  />
+  <title>CheatMax</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="hud-shell" id="hudShell">
+    <!-- Draggable Glass Header -->
+    <header class="hud-header">
+      <div class="brand-cluster">
+        <span class="pulse-dot" id="statusDot" title="Ready"></span>
+        <span class="brand-name">CheatMax</span>
+        <span class="hotkey-pill" id="hotkeyBadge" title="Global toggle shortcut">Alt+Space</span>
+      </div>
+
+      <div class="header-actions">
+        <button
+          class="icon-btn listen-btn"
+          id="btnCallListen"
+          title="Listen to Chrome browser audio (Silero VAD)"
+          aria-label="Toggle Chrome audio listening"
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>
+          </svg>
+        </button>
+
+        <button
+          class="icon-btn clickthrough-btn"
+          id="btnClickThrough"
+          title="Click-Through Ghost Mode (Ctrl+Shift+T)"
+          aria-label="Toggle click-through mode"
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4l7 17 2.5-6.5L20 12 4 4z"></path>
+          </svg>
+        </button>
+
+        <button
+          class="icon-btn shield-btn"
+          id="btnScreenShield"
+          title="Hidden from Screen Share (click to toggle)"
+          aria-label="Toggle hide from screen share"
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+        </button>
+
+        <button
+          class="icon-btn"
+          id="btnClear"
+          title="Clear conversation"
+          aria-label="Clear conversation"
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            <path d="M10 11v6"></path>
+            <path d="M14 11v6"></path>
+          </svg>
+        </button>
+
+        <button
+          class="icon-btn"
+          id="btnSettings"
+          title="Settings"
+          aria-label="Open settings"
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+
+        <button
+          class="icon-btn"
+          id="btnHide"
+          title="Hide HUD (Esc)"
+          aria-label="Hide window"
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Vibe Mode Chips -->
+    <nav class="vibe-bar" aria-label="Conversation tone">
+      <button class="vibe-chip active" data-vibe="natural">Natural</button>
+      <button class="vibe-chip" data-vibe="insider">Insider</button>
+      <button class="vibe-chip" data-vibe="witty">Witty</button>
+      <button class="vibe-chip" data-vibe="facts">Facts</button>
+      <button class="vibe-chip" data-vibe="simple">Simple</button>
+      <button class="vibe-chip" data-vibe="followup">Follow-ups</button>
+    </nav>
+
+    <!-- Field / Domain Lens Bar -->
+    <div class="field-lens-bar">
+      <span class="field-lens-label">Field lens</span>
+      <input
+        type="text"
+        id="inputFieldLens"
+        class="field-lens-input"
+        list="fieldSuggestions"
+        placeholder="auto (any field)"
+        aria-label="Field or domain expertise"
+      />
+      <datalist id="fieldSuggestions">
+        <option value="auto">Auto-detect any field</option>
+        <option value="Software Engineering">Software Engineering</option>
+        <option value="Business &amp; Finance">Business &amp; Finance</option>
+        <option value="Cooking &amp; Coffee">Cooking &amp; Coffee</option>
+        <option value="Fitness &amp; Health">Fitness &amp; Health</option>
+        <option value="Cars &amp; Mechanics">Cars &amp; Mechanics</option>
+        <option value="Photography &amp; Film">Photography &amp; Film</option>
+        <option value="Science &amp; Tech">Science &amp; Tech</option>
+      </datalist>
+    </div>
+
+    <!-- Click-Through Mode Notice -->
+    <div class="ghost-banner hidden" id="ghostBanner">
+      <span>Click-through ON — mouse passes through HUD</span>
+      <span id="ghostHotkeyHint">Ctrl+Shift+T</span>
+    </div>
+
+    <!-- API Key Setup Banner (shown only when unconfigured) -->
+    <div class="setup-banner hidden" id="setupBanner">
+      <span id="setupBannerText">Add your OpenRouter API key to start chatting.</span>
+      <button class="banner-btn" id="btnOpenSetup">Configure</button>
+    </div>
+
+    <!-- Live Chrome Audio Transcript Strip -->
+    <section class="call-strip hidden" id="callStrip" aria-label="Live Chrome transcript">
+      <div class="call-strip-header">
+        <div class="call-status">
+          <span class="live-dot" id="callLiveDot"></span>
+          <span id="callStatusText">Chrome audio · Silero VAD · notify participants</span>
+        </div>
+        <label class="auto-take-toggle" title="Automatically answer when speech ends">
+          <input type="checkbox" id="chkAutoTake" />
+          <span>Auto-reply</span>
+        </label>
+      </div>
+      <div class="transcript-list" id="transcriptList">
+        <span class="transcript-placeholder">Listening to Chrome tabs... click any line to reply.</span>
+      </div>
+    </section>
+
+    <!-- Feed Area -->
+    <main class="feed" id="feed">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-title">Experienced voice in any field</div>
+        <p class="empty-subtitle">Ask anything or use Push-to-Talk (<span id="micShortcutEmpty">Ctrl+Shift+M</span>) for brief, practical first-person replies.</p>
+        <div class="starter-grid">
+          <button class="starter-chip" data-prompt="Why does my espresso always taste sour?">Sour espresso fix</button>
+          <button class="starter-chip" data-prompt="Should I add Redis caching early to speed up my app?">Caching trade-offs</button>
+          <button class="starter-chip" data-prompt="How do I stay consistent with working out?">Workout consistency</button>
+          <button class="starter-chip" data-prompt="What actually matters most when buying a used car?">Buying a used car</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Prompt Input Dock -->
+    <footer class="composer">
+      <div class="composer-box">
+        <textarea
+          id="promptInput"
+          rows="1"
+          placeholder="Drop a topic or question... (Enter to ask)"
+          aria-label="Topic or question"
+        ></textarea>
+        <button
+          class="mic-btn"
+          id="btnMic"
+          type="button"
+          title="Push-to-Talk (Ctrl+Shift+M)"
+          aria-label="Toggle microphone recording"
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+        </button>
+        <button class="send-btn" id="btnSend" title="Send (Enter)" aria-label="Send prompt">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </div>
+      <div class="composer-meta">
+        <span id="protectionLabel">Screen-share hidden · Offline STT</span>
+        <span id="sttStatusLabel">Esc to hide</span>
+      </div>
+    </footer>
+
+    <!-- Settings Overlay Drawer -->
+    <section class="settings-drawer hidden" id="settingsDrawer" aria-label="Settings">
+      <div class="drawer-header">
+        <h2>HUD Settings</h2>
+        <button class="icon-btn" id="btnCloseSettings" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form class="settings-form" id="settingsForm">
+        <div id="openrouterFields" class="settings-form">
+          <label class="field">
+            <span>OpenRouter API Key</span>
+            <div class="key-row">
+              <input type="password" id="inputOpenRouterKey" placeholder="sk-or-v1-..." autocomplete="off" />
+              <button type="button" class="mini-btn" id="btnToggleOpenRouterKey">Show</button>
+              <button type="button" class="mini-btn" id="btnCheckQuota">Quota</button>
+            </div>
+            <small class="hint" id="envOpenRouterHint"></small>
+          </label>
+
+          <label class="field">
+            <span>Primary OpenRouter Model</span>
+            <input
+              type="text"
+              id="inputOpenRouterModel"
+              list="openrouterModelSuggestions"
+              placeholder="nvidia/nemotron-3.5-super-vl:free"
+            />
+            <datalist id="openrouterModelSuggestions">
+              <option value="nvidia/nemotron-3.5-super-vl:free">nvidia/nemotron-3.5-super-vl:free (Fastest · ~0.5-1s)</option>
+              <option value="nvidia/nemotron-3.5-lightning:free">nvidia/nemotron-3.5-lightning:free (~1-1.5s)</option>
+              <option value="nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free">nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free (~1s)</option>
+              <option value="meta/muse-ember-1.1:free">meta/muse-ember-1.1:free (~3s · Reasoning)</option>
+              <option value="nvidia/nemotron-3.5-ultra-550b-a55b:free">nvidia/nemotron-3.5-ultra-550b-a55b:free (~3s · 550B)</option>
+            </datalist>
+          </label>
+
+          <label class="field">
+            <span>Fallback Models (up to 2 backups, used on 429 / error)</span>
+            <input
+              type="text"
+              id="inputOpenRouterFallbacks"
+              placeholder="nvidia/nemotron-3.5-lightning:free, nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+            />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Browser Audio Capture Source</span>
+          <select id="inputAudioSource">
+            <option value="chrome">Chrome Browser Only (WASAPI Process Loopback · Recommended)</option>
+            <option value="system">All System Audio (Fallback if using another app)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Voice Transcription Engine</span>
+          <select id="inputSttEngine">
+            <option value="local">Offline Local Whisper-tiny.en + Silero VAD (Free · ~40MB 1st download)</option>
+            <option value="cloud">Cloud STT (OpenRouter Whisper)</option>
+          </select>
+        </label>
+
+        <label class="field" id="cloudSttField">
+          <span>Cloud STT Model (OpenRouter)</span>
+          <input type="text" id="inputOpenRouterSttModel" placeholder="openai/whisper-large-v3" />
+        </label>
+
+        <div class="hotkey-grid">
+          <label class="field">
+            <span>Toggle HUD Hotkey</span>
+            <input type="text" id="inputHotkey" placeholder="Alt+Space" />
+          </label>
+          <label class="field">
+            <span>Global Mic Hotkey</span>
+            <input type="text" id="inputMicHotkey" placeholder="Ctrl+Shift+M" />
+          </label>
+          <label class="field">
+            <span>Click-Through Hotkey</span>
+            <input type="text" id="inputClickThroughHotkey" placeholder="Ctrl+Shift+T" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>HUD Opacity (<span id="opacityValue">92%</span>)</span>
+          <input type="range" id="inputOpacity" min="0.35" max="1" step="0.05" value="0.92" />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <strong>Hide from Screen Share</strong>
+            <small>Uses Windows content protection so Discord/OBS shares skip this HUD</small>
+          </div>
+          <input type="checkbox" id="inputHideCapture" checked />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <strong>Always on Top</strong>
+            <small>Float above games, Discord, and browser windows</small>
+          </div>
+          <input type="checkbox" id="inputAlwaysTop" checked />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <strong>Hide from Taskbar &amp; Alt+Tab</strong>
+            <small>Access anytime from system tray or hotkey</small>
+          </div>
+          <input type="checkbox" id="inputSkipTaskbar" checked />
+        </label>
+
+        <div class="drawer-footer">
+          <button type="button" class="secondary-btn" id="btnCancelSettings">Cancel</button>
+          <button type="submit" class="primary-btn">Save Changes</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <script src="../../node_modules/onnxruntime-web/dist/ort.wasm.min.js"></script>
+  <script src="../../node_modules/@ricky0123/vad-web/dist/bundle.min.js"></script>
+  <script src="turn-buffer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
