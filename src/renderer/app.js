@@ -374,6 +374,10 @@ function ensureSttWorker() {
     if (msg.type === 'status') {
       if (msg.status === 'loading') {
         els.sttStatusLabel.textContent = 'Downloading whisper-tiny.en (~40MB)...';
+      } else if (msg.status === 'progress') {
+        els.sttStatusLabel.textContent = `Downloading Whisper... ${msg.progress}%`;
+      } else if (msg.status === 'retrying') {
+        els.sttStatusLabel.textContent = `Retrying Whisper download (${msg.attempt}/${msg.maxAttempts})...`;
       } else if (msg.status === 'ready') {
         els.sttStatusLabel.textContent = 'Offline Whisper ready';
       } else if (msg.status === 'error') {
@@ -510,6 +514,7 @@ async function sendAudioPrompt(blob, labelText) {
       await sendPrompt(transcript);
       return;
     } catch (err) {
+      els.sttStatusLabel.textContent = 'Offline Whisper error (retry Mic)';
       const card = createModelCard('mic');
       card.classList.add('error');
       card.querySelector('.msg-body').textContent = err?.message || 'Local mic transcription failed';

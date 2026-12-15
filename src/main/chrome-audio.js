@@ -1,4 +1,6 @@
 const { execFile } = require('child_process');
+const fs = require('fs');
+const path = require('path');
 const { LoopbackCapture } = require('loopback-capture');
 
 const BYTES_PER_48K_STEREO_FRAME = 4; // 2 channels * Int16 (2 bytes)
@@ -87,24 +89,141 @@ function pcm48kStereoTo16kMonoFloat32(chunk, prevRemainder = Buffer.alloc(0)) {
   return { samples, remainder };
 }
 
+const IGNORED_TASKLIST_TITLES = new Set([
+  'n/a',
+  'olemainthreadwndname',
+  'msctfime ui',
+  'default ime',
+]);
+
 /**
- * Query Windows for running chrome.exe processes and return root browser PIDs.
- * @returns {Promise<number[]>}
+ * Parse a single CSV line respecting double-quoted fields that contain commas.
+ * @param {string} line
+ * @returns {string[]}
  */
-function findChromeRootPids() {
-  if (process.platform !== 'win32') {
-    return Promise.resolve([]);
+function parseCsvLine(line) {
+  const fields = [];
+  let current = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === ',' && !inQuotes) {
+      fields.push(current);
+      current = '';
+    } else {
+      current += ch;
+    }
   }
-  const psCommand = [
-    "$p = Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | Select-Object ProcessId, ParentProcessId;",
-    "if ($p) { $p | ConvertTo-Json -Compress } else { '[]' }",
-  ].join(' ');
+  fields.push(current);
+  return fields;
+}
+
+/**
+ * Parse `tasklist /V /FI "IMAGENAME eq chrome.exe" /FO CSV /NH` output.
+ * @param {string} csvText
+ * @returns {Array<{ pid: number, windowTitle: string }>}
+ */
+function parseTasklistChromeProcesses(csvText) {
+  if (typeof csvText !== 'string' || !csvText.trim()) {
+    return [];
+  }
+  const rows = [];
+  for (const rawLine of csvText.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || !line.startsWith('"')) {
+      continue;
+    }
+    const cols = parseCsvLine(line);
+    const imageName = (cols[0] || '').trim().toLowerCase();
+    const pid = Number(cols[1]);
+    if (imageName !== 'chrome.exe' || !Number.isInteger(pid) || pid <= 0) {
+      continue;
+    }
+    const windowTitle = (cols[8] || '').trim();
+    rows.push({ pid, windowTitle });
+  }
+  return rows;
+}
+
+/**
+ * Fallback root PID selection from `tasklist /V` when WMI/PowerShell is unavailable.
+ * Prefers browser window owners, falling back to the earliest Chrome PID.
+ * @param {Array<{ pid: number, windowTitle?: string }>} rows
+ * @returns {number[]}
+ */
+function selectTasklistFallbackRootPids(rows) {
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return [];
+  }
+  const windowed = [];
+  for (const row of rows) {
+    const title = typeof row?.windowTitle === 'string' ? row.windowTitle.trim() : '';
+    if (title && !IGNORED_TASKLIST_TITLES.has(title.toLowerCase()) && !windowed.includes(row.pid)) {
+      windowed.push(row.pid);
+    }
+  }
+  if (windowed.length > 0) {
+    return windowed;
+  }
+  return [rows[0].pid];
+}
+
+function getTasklistChromeProcesses() {
+  return new Promise((resolve, reject) => {
+    const tasklistExe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tasklist.exe');
+    const exe = fs.existsSync(tasklistExe) ? tasklistExe : 'tasklist.exe';
+    execFile(
+      exe,
+      ['/V', '/FI', 'IMAGENAME eq chrome.exe', '/FO', 'CSV', '/NH'],
+      { timeout: 5000, windowsHide: true },
+      (err, stdout) => {
+        if (err) {
+          reject(err);
+          return;
+        }
+        resolve(parseTasklistChromeProcesses(stdout || ''));
+      }
+    );
+  });
+}
+
+function queryChromeTreeViaPowerShell() {
+  const psScript = [
+    "$ErrorActionPreference = 'Stop'",
+    '$items = @()',
+    'try {',
+    "  $searcher = New-Object System.Management.ManagementObjectSearcher(\"SELECT ProcessId, ParentProcessId FROM Win32_Process WHERE Name = 'chrome.exe'\")",
+    '  foreach ($obj in $searcher.Get()) {',
+    "    $items += @{ pid = [int]$obj['ProcessId']; ppid = [int]$obj['ParentProcessId'] }",
+    '  }',
+    '} catch {',
+    "  $items = @(Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | ForEach-Object { @{ pid = [int]$_.ProcessId; ppid = [int]$_.ParentProcessId } })",
+    '}',
+    'if ($items.Count -eq 0) { Write-Output "[]" } else { ConvertTo-Json -InputObject @($items) -Compress }',
+  ].join('\n');
+  const encoded = Buffer.from(psScript, 'utf16le').toString('base64');
+  const psExe = path.join(
+    process.env.SystemRoot || 'C:\\Windows',
+    'System32',
+    'WindowsPowerShell',
+    'v1.0',
+    'powershell.exe'
+  );
+  const exe = fs.existsSync(psExe) ? psExe : 'powershell.exe';
 
   return new Promise((resolve, reject) => {
     execFile(
-      'powershell.exe',
-      ['-NoProfile', '-NonInteractive', '-Command', psCommand],
-      { timeout: 5000 },
+      exe,
+      ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded],
+      { timeout: 15000, windowsHide: true },
       (err, stdout) => {
         if (err) {
           reject(err);
@@ -116,7 +235,7 @@ function findChromeRootPids() {
           const list = Array.isArray(parsed) ? parsed : [parsed];
           const normalized = list
             .filter(Boolean)
-            .map((item) => ({ pid: item.ProcessId, ppid: item.ParentProcessId }));
+            .map((item) => ({ pid: item.pid ?? item.ProcessId, ppid: item.ppid ?? item.ParentProcessId }));
           resolve(selectChromeRootPids(normalized));
         } catch (parseErr) {
           reject(parseErr);
@@ -124,6 +243,44 @@ function findChromeRootPids() {
       }
     );
   });
+}
+
+/**
+ * Query Windows for running chrome.exe processes and return root browser PIDs.
+ * Uses fast tasklist pre-check (~130ms) + PowerShell WMI tree with tasklist fallback.
+ * @returns {Promise<number[]>}
+ */
+async function findChromeRootPids() {
+  if (process.platform !== 'win32') {
+    return [];
+  }
+
+  let tasklistRows = null;
+  let tasklistError = null;
+  try {
+    tasklistRows = await getTasklistChromeProcesses();
+    if (tasklistRows.length === 0) {
+      return [];
+    }
+  } catch (err) {
+    tasklistError = err;
+  }
+
+  try {
+    const roots = await queryChromeTreeViaPowerShell();
+    if (roots.length > 0 || !tasklistRows) {
+      return roots;
+    }
+    return selectTasklistFallbackRootPids(tasklistRows);
+  } catch (psErr) {
+    if (tasklistRows && tasklistRows.length > 0) {
+      return selectTasklistFallbackRootPids(tasklistRows);
+    }
+    const reason = psErr?.killed
+      ? 'process lookup timed out'
+      : (tasklistError?.message || psErr?.message || 'process lookup failed');
+    throw new Error(`Unable to inspect running Chrome processes (${reason}).`);
+  }
 }
 
 class ChromeAudioCapturer {
@@ -249,6 +406,9 @@ class ChromeAudioCapturer {
 
 module.exports = {
   VAD_FRAME_SAMPLES,
+  parseCsvLine,
+  parseTasklistChromeProcesses,
+  selectTasklistFallbackRootPids,
   selectChromeRootPids,
   formatChromeWindowLabel,
   pcm48kStereoTo16kMonoFloat32,

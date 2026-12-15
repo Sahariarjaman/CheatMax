@@ -2,6 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
+  parseCsvLine,
+  parseTasklistChromeProcesses,
+  selectTasklistFallbackRootPids,
   selectChromeRootPids,
   formatChromeWindowLabel,
   pcm48kStereoTo16kMonoFloat32,
@@ -78,4 +81,44 @@ test('ChromeAudioCapturer initializes cleanly against running Chrome if present'
   assert.equal(info.mode, 'chrome');
   assert.ok(info.pids.length > 0);
   capturer.stop();
+});
+
+test('parseCsvLine and parseTasklistChromeProcesses handle commas inside quoted fields', () => {
+  const fields = parseCsvLine(
+    '"chrome.exe","15780","Console","1","2,05,416 K","Running","DOMAIN\\user","0:06:44","Meet, Weekly - Google Chrome"'
+  );
+  assert.equal(fields[0], 'chrome.exe');
+  assert.equal(fields[1], '15780');
+  assert.equal(fields[4], '2,05,416 K');
+  assert.equal(fields[8], 'Meet, Weekly - Google Chrome');
+
+  const csvOutput = [
+    '"chrome.exe","15780","Console","1","2,05,416 K","Running","USER","0:06:44","Meet - Google Chrome"',
+    '"chrome.exe","6912","Console","1","57,948 K","Running","USER","0:02:21","OleMainThreadWndName"',
+    '"chrome.exe","10108","Console","1","9,180 K","Running","USER","0:00:00","N/A"',
+  ].join('\r\n');
+
+  const rows = parseTasklistChromeProcesses(csvOutput);
+  assert.deepEqual(rows, [
+    { pid: 15780, windowTitle: 'Meet - Google Chrome' },
+    { pid: 6912, windowTitle: 'OleMainThreadWndName' },
+    { pid: 10108, windowTitle: 'N/A' },
+  ]);
+  assert.deepEqual(parseTasklistChromeProcesses('INFO: No tasks are running which match the specified criteria.'), []);
+});
+
+test('selectTasklistFallbackRootPids prefers Chrome browser window PIDs and falls back safely', () => {
+  const selected = selectTasklistFallbackRootPids([
+    { pid: 10108, windowTitle: 'N/A' },
+    { pid: 6912, windowTitle: 'OleMainThreadWndName' },
+    { pid: 15780, windowTitle: 'Meet - Google Chrome' },
+  ]);
+  assert.deepEqual(selected, [15780]);
+
+  const headless = selectTasklistFallbackRootPids([
+    { pid: 4001, windowTitle: 'N/A' },
+    { pid: 4002, windowTitle: 'Default IME' },
+  ]);
+  assert.deepEqual(headless, [4001]);
+  assert.deepEqual(selectTasklistFallbackRootPids([]), []);
 });
